@@ -11,7 +11,13 @@ from datetime import datetime, timezone
 
 from app.config import MAX_CONCURRENT_REQUESTS, POLL_INTERVAL_SECONDS, TREND_POINTS_MAX, finnhub_client
 from app.market_cache import MARKET_CACHE, cache_lock, get_breaker
-from app.scoring import apply_micro_fluctuation, calculate_attention_score, derive_context_tags, estimate_current_volume, mock_historical_stats
+from app.scoring import (
+    apply_micro_fluctuation,
+    calculate_attention_score,
+    derive_context_tags,
+    estimate_current_volume,
+    mock_historical_stats,
+)
 from app.watchlist_repository import get_all_tracked_symbols
 
 logger = logging.getLogger("stockwatch.poller")

@@ -20,3 +20,10 @@ stockwatch.db-wal
 # Editor / OS
 .DS_Store
 Thumbs.db
+.venv-conda/
+.pytest_cache/
+.ruff_cache/
+
+# Playwright / test output
+test-results/
+playwright-report/

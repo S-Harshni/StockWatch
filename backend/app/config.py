@@ -26,18 +26,59 @@ if DEMO_MODE:
 else:
     finnhub_client = finnhub.Client(api_key=FINNHUB_API_KEY)
 
-DB_PATH = "stockwatch.db"
+DB_PATH = os.getenv("DB_PATH", "stockwatch.db")
+
+# --- Environment ------------------------------------------------------------
+# "production" turns insecure fallbacks into hard errors. Anything else
+# (development, test, unset) is treated as a local/dev run.
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+IS_PRODUCTION = APP_ENV == "production"
 
 # --- Auth ---------------------------------------------------------------
-JWT_SECRET = "stockwatch-hackathon-super-secret-key"
+_DEV_JWT_SECRET = "stockwatch-dev-only-secret-do-not-use-in-production"
+
+
+def resolve_jwt_secret(env_value: str | None, is_production: bool) -> str:
+    """JWT signing key from the environment. In production a missing or
+    too-short key refuses to start (anyone who knows a default key could
+    forge tokens for any user). Locally it falls back to a dev-only key
+    with a loud warning so `uvicorn app.main:app` still just works."""
+    secret = (env_value or "").strip()
+    if secret:
+        if is_production and len(secret) < 32:
+            raise RuntimeError("JWT_SECRET must be at least 32 characters in production.")
+        return secret
+    if is_production:
+        raise RuntimeError(
+            "JWT_SECRET is not set. Refusing to start in production with a default signing key. "
+            "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+        )
+    logging.getLogger(__name__).warning(
+        "JWT_SECRET not set: using an insecure development key. Set JWT_SECRET before deploying."
+    )
+    return _DEV_JWT_SECRET
+
+
+JWT_SECRET = resolve_jwt_secret(os.getenv("JWT_SECRET"), IS_PRODUCTION)
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_MINUTES = 60 * 24 * 30  # a month -- this is a bearer token, not a session
 
 SYMBOL_PATTERN = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 
 # --- CORS -----------------------------------------------------------------
-# Local Vite dev server. Loosen/replace for a real deployment.
-CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+# Comma-separated list of allowed frontend origins. Defaults to the local
+# Vite dev server; set CORS_ORIGINS to the deployed frontend URL in production.
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
+# Optional regex for extra origins, e.g. Vercel preview deployments:
+# CORS_ORIGIN_REGEX=https://stock-watch-.*\.vercel\.app
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX") or None
+
+# Max length for a user ID on POST /auth (also the guest-ID format below).
+USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.\-]{1,40}$")
 # --- Watchlist / universe ---------------------------------------------------
 # Seed list every new user starts with.
 DEFAULT_TICKERS = ["AAPL", "TSLA", "NVDA", "MSFT", "INFY"]
