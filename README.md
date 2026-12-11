@@ -160,7 +160,6 @@ cp .env.example .env          # then paste in your free Finnhub API key
 for getting the key
 STEP 1: Go To https://finnhub.io
 STEP 2: Generate a new API Key and paste it in the .env file inside the backend folder
-or use dad6jbpr01qt1ophov90dad6jbpr01qt1ophov9g as the api key
 ```
 
 ```
