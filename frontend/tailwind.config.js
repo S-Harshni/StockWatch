@@ -1,9 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 
-// Every semantic color resolves through a CSS variable (see index.css's
-// :root / .dark blocks) instead of a fixed hex, so toggling the `dark`
-// class on <html> re-themes the whole app without touching component
-// classNames. `opacityValue` support means `bg-brand/40` etc. still work.
+// Every semantic colour resolves through a CSS variable (index.css), so the
+// `dark` class on <html> re-themes the app without touching classNames.
 function themed(variable) {
   return ({ opacityValue }) =>
     opacityValue === undefined ? `rgb(var(${variable}))` : `rgb(var(${variable}) / ${opacityValue})`;
@@ -15,23 +13,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Emerald in light mode, violet in dark mode -- same role (primary
-        // accent), different hue per theme. `dark` is the shade used
-        // wherever text sits directly on the accent (buttons, badges) --
-        // picked per-theme for contrast, not just a literal darker tint.
+        // Signal amber: the one accent. Never means up/down.
         brand: {
           DEFAULT: themed("--color-brand"),
-          dark: themed("--color-brand-dark"),
-          light: themed("--color-brand-light"),
+          dark: themed("--color-brand-text"),
+          light: themed("--color-brand-soft"),
         },
-        // Gold in light mode, lime in dark mode -- secondary accent for
-        // premium moments (logo, header accent line). Never carries
-        // price up/down meaning, so it can't compete with red/green.
+        "on-brand": themed("--color-on-brand"),
+        // Cool cyan secondary, used for informational chips and glows.
         gold: {
-          DEFAULT: themed("--color-gold"),
-          dark: themed("--color-gold-dark"),
-          light: themed("--color-gold-light"),
+          DEFAULT: themed("--color-info"),
+          dark: themed("--color-info-text"),
+          light: themed("--color-info-soft"),
         },
+        up: { DEFAULT: themed("--color-up"), soft: themed("--color-up-soft") },
+        down: { DEFAULT: themed("--color-down"), soft: themed("--color-down-soft") },
+        warn: { DEFAULT: themed("--color-warn"), soft: themed("--color-warn-soft") },
         ink: {
           DEFAULT: themed("--color-ink"),
           soft: themed("--color-ink-soft"),
@@ -44,9 +41,11 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
+        display: ['"Space Grotesk"', "Inter", "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04)",
+        card: "0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.45)",
       },
     },
   },

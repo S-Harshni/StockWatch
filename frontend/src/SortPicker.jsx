@@ -54,11 +54,12 @@ export default function SortPicker({ value, onChange }) {
         {isOpen && (
           <motion.div
             role="menu"
+            aria-label="Sort by"
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute right-0 mt-2 w-56 rounded-xl border border-line bg-card shadow-lg p-1.5 z-50"
+            className="absolute right-0 mt-2 w-56 rounded-xl border border-line bg-card shadow-2xl p-1.5 z-50"
           >
             <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
               Sort by

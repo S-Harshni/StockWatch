@@ -49,7 +49,7 @@ export default function ColumnPicker({ columns, visible, onVisibilityChange, onR
     <div className="relative" ref={containerRef}>
       <motion.button
         onClick={() => setIsOpen((v) => !v)}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
@@ -63,12 +63,13 @@ export default function ColumnPicker({ columns, visible, onVisibilityChange, onR
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            role="menu"
+            role="dialog"
+            aria-label="Choose and reorder columns"
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute right-0 mt-2 w-64 rounded-xl border border-line bg-card shadow-lg p-1.5 z-50"
+            className="absolute right-0 mt-2 w-64 rounded-xl border border-line bg-card shadow-2xl p-1.5 z-50"
           >
           <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
             Show &amp; reorder columns
@@ -99,7 +100,7 @@ export default function ColumnPicker({ columns, visible, onVisibilityChange, onR
                     checked={col.locked || visible.has(col.key)}
                     disabled={col.locked}
                     onChange={() => toggle(col.key)}
-                    className="h-3.5 w-3.5 rounded border-line text-brand focus:ring-brand/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-3.5 w-3.5 rounded accent-brand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                   {col.label}
                 </label>

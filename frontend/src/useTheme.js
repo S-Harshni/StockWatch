@@ -9,7 +9,8 @@ function getInitialTheme() {
   } catch {
     // fall through to system preference
   }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  // Dark is the product's default identity; light is an explicit opt-in.
+  return "dark";
 }
 
 // Single source of truth for light/dark, meant to be called once at the

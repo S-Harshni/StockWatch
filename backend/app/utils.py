@@ -30,4 +30,4 @@ def validate_symbol_or_400(symbol: str) -> str:
     try:
         return validate_symbol(symbol)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

@@ -10,7 +10,7 @@ from typing import Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import CORS_ORIGINS, DEMO_MODE
+from app.config import APP_ENV, CORS_ORIGIN_REGEX, CORS_ORIGINS, DEMO_MODE
 from app.database import init_db
 from app.poller import market_watcher_worker
 from app.routes import auth, stocks, watchlist
@@ -35,6 +35,7 @@ app = FastAPI(title="StockWatch API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -48,4 +49,4 @@ app.include_router(stocks.router)
 @app.get("/health")
 def health():
     """Liveness check; also tells the UI whether prices are simulated (demo mode)."""
-    return {"status": "ok", "demo_mode": DEMO_MODE}
+    return {"status": "ok", "demo_mode": DEMO_MODE, "environment": APP_ENV}

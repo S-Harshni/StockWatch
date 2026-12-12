@@ -1,196 +1,191 @@
 # StockWatch
 
+[![CI](https://github.com/S-Harshni/StockWatch/actions/workflows/ci.yml/badge.svg)](https://github.com/S-Harshni/StockWatch/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
-![Finnhub](https://img.shields.io/badge/data-Finnhub-1db954)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.167-009688?logo=fastapi&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-f5b342)
 
-**A smart market watchlist that tells you what actually changed — not just what the price is.**
+**A market watchlist that tells you what changed since you last looked, ranked by how unusual today is for each stock.**
 
-🔗 **Live demo:** [stock-watch-one-pi.vercel.app](https://stock-watch-one-pi.vercel.app) (the backend runs on Render's free tier, so the first request after a while can take up to a minute to wake it) · 👤 **Portfolio:** [s-harshni.github.io/S-Harshni](https://s-harshni.github.io/S-Harshni/)
+**Live demo:** [stock-watch-one-pi.vercel.app](https://stock-watch-one-pi.vercel.app). Press **Try it as a guest** to get a temporary watchlist. The API runs on Render's free tier, so the first request after a quiet spell can take up to a minute while it wakes. The login page shows the API status while it connects.
 
-Built for the **CODE 2026** hackathon. Problem statement: build a smart watchlist that
-surfaces what has *meaningfully* changed in a user's tracked stocks since they last
-checked, instead of making them re-scan every ticker themselves. StockWatch is built
-directly against the gaps in existing watchlist/alert products (Groww included): a
-plain price list tells you *what*, but not *why it's worth your attention* or *what's
-different since you looked last*.
+Built for the **CODE 2026** hackathon. The brief was a smart watchlist that surfaces what has *meaningfully* changed in a user's tracked stocks since they last checked, so they don't have to re-scan every ticker.
 
-![All stocks ranked by Attention Score](docs/screenshots/all-stocks.png)
+![All stocks ranked by Attention Score (desktop, dark theme)](docs/screenshots/all-stocks-desktop.png)
 
-| My watchlist: "since you last checked" | Stock detail: profile, peers, news |
-|---|---|
-| ![Watchlist](docs/screenshots/watchlist.png) | ![Stock detail](docs/screenshots/stock-detail.png) |
+| Phone (375 px) | Tablet (768 px) | Stock detail |
+|---|---|---|
+| ![Watchlist on a phone](docs/screenshots/watchlist-mobile.png) | ![Watchlist on a tablet](docs/screenshots/watchlist-tablet.png) | ![Stock detail dialog](docs/screenshots/stock-detail-desktop.png) |
 
-*Screenshots taken in offline demo mode (simulated prices; see "Try it without a Finnhub key").*
+More in [`docs/screenshots/`](docs/screenshots): login at three widths and the light theme. All screenshots were taken in offline demo mode (simulated prices).
 
 ## The idea
 
-Two things a normal watchlist doesn't do, that this one does:
+1. **"Since you last checked" is a first-class concept.** Every watchlist row and every stock detail view is compared with a snapshot saved the last time *this user* looked at it, not a generic 24h change.
+2. **Attention Score ranks "worth a look", not just "moved a lot".** It blends how unusual today's volume is for the stock (RVOL), how far price has drifted from its own recent average (z-score), and whether it broke out of its recent range. A quiet stock making a real move can outrank a volatile stock doing its normal thing.
 
-1. **"Since you last checked" is a first-class concept, not an afterthought.** Every
-   watchlist row and every stock detail view is compared against a snapshot saved the
-   *last time this specific user looked at it* — not a generic 24h change. Log in
-   after a few hours and the UI is already telling you what moved, not asking you to
-   spot it.
-2. **Attention Score ranks "worth looking at," not just "moved a lot."** It blends how
-   unusual today's volume is for that stock (RVOL), how far price has drifted from its
-   own recent average (z-score), and whether it broke out of its recent range — so a
-   sleepy stock making a real move surfaces above a volatile stock doing its normal
-   thing. The table sorts by this, not alphabetically or by raw % change.
+## What's real data and what's estimated
 
-## What's real data vs. estimated
+- **Real Finnhub data (when a key is set):** current price, day open/high/low, previous close, company profile, peers and recent news. The trend sparkline is built from the backend's own 30-second polling history.
+- **Estimated:** Finnhub's free tier doesn't expose intraday candles or trade volume (it returns 403 on `/stock/candle`). Volume, RVOL, Attention Score and the signal tags are derived from the real price and range data, with baselines from a deterministic stand-in. If a real quote comes back unchanged between polls (market closed), a small capped random walk keeps deltas moving. All of this is in [`backend/app/scoring.py`](backend/app/scoring.py) with the reasoning inline, and the UI labels volume as an estimate.
+- **Demo mode (no key):** everything, prices included, is simulated by [`backend/app/demo_market.py`](backend/app/demo_market.py). The UI shows a **Demo data** badge, demo headlines start with `[Demo]`, and `GET /health` returns `"demo_mode": true`.
 
-Being upfront about this matters for a project judged on more than just the demo:
-
-- **Real, live [Finnhub](https://finnhub.io) data:** current price, day open/high/low,
-  previous close, the trend sparkline (built from our own polling history), company
-  profile, peers, and recent news.
-- **Estimated:** Finnhub's free tier doesn't expose historical intraday candles or
-  trade volume (confirmed via a live 403 on `/stock/candle`), so Volume, RVOL,
-  Attention Score, and the Signal tags (Breakout, Big Mover, etc.) are derived from
-  the real price/range data that *is* available rather than left blank. The exact
-  math is in `backend/app/scoring.py`, with the reasoning documented inline — nothing
-  is silently faked.
+This is a hackathon project, not investment advice.
 
 ## Features
 
-- **Since You Were Away tracking** — per-symbol "last viewed" snapshots, not a single
-  whole-account timestamp, so `delta_since_last_visit` means what it says on every
-  screen (`snapshot_repository.py`).
-- **Attention Score watchlist** — sorted by what's actually worth a look, with
-  RVOL / z-score / breakout signals shown as plain-language tags (Volume Surge,
-  Breakout, Big Mover, Momentum, Steady).
-- **Curated "All Stocks" browse + personal watchlist** — add/remove any valid ticker;
-  25 large-cap names are always polled so the browse tab is never empty.
-- **Stock detail view** — full company profile, peers, and last 7 days of news
-  (`backend/app/insights.py`), cached for hours since it doesn't need per-poll
-  freshness.
-- **Drag-to-reorder rows *and* columns** — touch-friendly via native Pointer Events,
-  no drag-and-drop library.
-- **Column picker** — show/hide/reorder optional columns, persisted per browser.
-- **Bullish/bearish browser notifications** — fires once when a watchlisted stock
-  *crosses* the Attention Score threshold in either direction, not on every poll it
-  stays there (`useStockAlerts.js`).
-- **Live data-status banner** — a sticky warning when the backend's per-symbol
-  circuit breaker trips and data falls back to `delayed`/`cached`, so a stale demo
-  never looks like a bug.
-- **Dark/light theme**, optimistic add/remove with server resync on failure, and a
-  request-id guard on the watchlist poller so an in-flight stale response can never
-  clobber a fresher one.
+- **Per-stock "since you last checked" deltas** (`snapshot_repository.py`), plus a whole-watchlist baseline saved at each login.
+- **Attention Score ranking** with plain-language signals: Breakout, Volume Surge, Above-Avg Volume, Big Mover, Momentum, Steady.
+- **Market pulse strip**: top attention, biggest move since your last visit, how many stocks are flagged, and when you last visited, all computed from the live watchlist payload.
+- **All Stocks** (25 always-polled large caps) and **My Watchlist** (any valid ticker).
+- **Stock detail dialog** with profile, peers (click to jump) and news.
+- **Sort and column pickers**, drag-to-reorder rows and columns (Pointer Events, works on touch), arrow-key row reordering on desktop, and up/down buttons on phones.
+- **Bullish/bearish browser notifications** when a watchlisted stock crosses the Attention Score threshold.
+- **Data-status pill and banner**: a per-symbol circuit breaker falls back to `delayed`/`cached` data and the UI says so.
+- **Guest login**: one click creates a clearly labelled `guest-xxxxxx` session with a starter watchlist.
+- **Responsive and accessible**: a semantic table (caption, column and row headers) from 1024 px and cards below it; tabs with arrow-key navigation; a dialog with a focus trap, Escape and focus return; visible focus rings; 44 px touch targets on mobile; `prefers-reduced-motion` respected.
+- Dark-first "terminal" theme (graphite, signal amber, mint and coral kept for up/down) with a light theme toggle.
 
-## Try it without a Finnhub key (demo mode)
+## Architecture
 
-If `FINNHUB_API_KEY` is not set, the backend starts in **demo mode**. `backend/app/demo_market.py` then serves simulated quotes, company profiles, peers and news in Finnhub's formats, so the whole app runs offline. The UI shows a **Demo data** badge, and `GET /health` returns `"demo_mode": true`. Set a key in `backend/.env` for live data.
+```mermaid
+flowchart LR
+  subgraph Browser["React + Vite (Vercel)"]
+    UI[Dashboard / tables / detail dialog]
+    API[src/api.js<br/>VITE_API_BASE_URL]
+    UI --> API
+  end
 
-## Project layout
+  subgraph Backend["FastAPI (Render)"]
+    R[routes: /auth, /watchlist, /stocks]
+    S[stock_service<br/>payload shaping + deltas]
+    C[(market_cache<br/>in-memory + circuit breakers)]
+    P[poller<br/>every 30 s]
+    SC[scoring<br/>RVOL, z-score, tags]
+    I[insights<br/>6 h cache]
+    DB[(SQLite<br/>watchlists, snapshots, views)]
+    R --> S --> C
+    S --> DB
+    R --> I
+    P --> SC --> C
+  end
 
+  F{{Finnhub API<br/>or demo_market}}
+  API -- "JWT bearer" --> R
+  P --> F
+  I --> F
 ```
-backend/    FastAPI app (see backend/app/ below)
-frontend/   React + Vite + Tailwind
-```
 
-**`backend/app/`** — one module per concern:
-
-| Module | Responsibility |
+| Backend module | Responsibility |
 |---|---|
-| `main.py` | FastAPI app, CORS, lifespan-managed background poller, route registration |
-| `config.py` | every tunable constant + the shared Finnhub client |
-| `auth.py` | JWT issue/verify, `get_current_user` dependency |
-| `database.py` | SQLite schema + the shared write lock |
-| `watchlist_repository.py` | `user_watchlists` CRUD |
-| `snapshot_repository.py` | `user_snapshots` + `user_stock_views` CRUD (the two "since you last looked" checkpoints) |
-| `market_cache.py` | the live in-memory price cache + per-symbol circuit breaker |
-| `scoring.py` | Volume / Attention Score / RVOL / Signals math (the estimated fields, fully documented) |
-| `poller.py` | the background loop that fetches Finnhub quotes into the cache |
-| `insights.py` | company profile / peers / news, cached separately (hours, not seconds) |
-| `stock_service.py` | assembles the API-facing stock payloads from the above |
-| `schemas.py` | request/response models |
-| `utils.py` | symbol normalize/validate (one copy, used everywhere) |
-| `routes/` | thin route handlers (`auth.py`, `watchlist.py`, `stocks.py`) that call into the modules above |
+| `main.py` | App, CORS, lifespan-managed poller, `/health` |
+| `config.py` | Settings from env (JWT secret, CORS, DB path) and the Finnhub or demo client |
+| `auth.py`, `routes/auth.py` | JWT issue/verify, `POST /auth`, `POST /auth/guest` |
+| `watchlist_repository.py`, `snapshot_repository.py` | SQLite CRUD for watchlists and the two "last looked" checkpoints |
+| `market_cache.py`, `poller.py`, `scoring.py` | Live cache, circuit breaker, polling loop, estimated metrics |
+| `insights.py`, `stock_service.py` | Profile/peers/news cache and API payload assembly |
 
-**`frontend/src/`** — key files:
-
-| File | Responsibility |
+| Frontend file | Responsibility |
 |---|---|
-| `App.jsx` | auth state (JWT in `localStorage`), login screen |
-| `Dashboard.jsx` | page shell, header, tabs, stale-data banner |
-| `WatchlistTable.jsx` / `AllStocksTable.jsx` | the two ticker tables |
-| `StockDetailModal.jsx` | per-stock detail view (profile, peers, news, sparkline) |
-| `ColumnPicker.jsx` / `useDragReorder.js` / `useColumnPrefs.js` | column show/hide + drag-reorder |
-| `useWatchlistOrder.js` | row drag-reorder + persistence |
-| `Sparkline.jsx` | trend chart from real polling history |
-| `NotifierButton.jsx` / `useStockAlerts.js` / `useNotificationPermission.js` | bullish/bearish browser notifications |
-| `SyncStatusPill.jsx` | live/delayed/cached indicator |
-| `useWatchlistStore.js` / `useStockUniverse.js` | data fetching, polling, request-race guarding |
-| `ThemeToggle.jsx` / `useTheme.js` | dark/light mode |
+| `api.js` | The single API base URL, fetch helper, poll intervals |
+| `App.jsx` | Login (user ID or guest), API health |
+| `Dashboard.jsx` | Header, market pulse, tabs, add-ticker form |
+| `StockTable.jsx` | Shared table/card renderer used by `WatchlistTable` and `AllStocksTable` |
+| `StockDetailModal.jsx`, `useFocusTrap.js` | Accessible detail dialog |
+| `useWatchlistStore.js`, `useStockUniverse.js` | Polling with stale-response guards |
 
-## API reference
+## API
 
-All routes except `/auth` require `Authorization: Bearer <token>`.
+All routes except `/auth`, `/auth/guest` and `/health` need `Authorization: Bearer <token>`.
 
-| Method & path | Purpose |
+| Method and path | Purpose |
 |---|---|
-| `POST /auth` | `{ "user_id": string }` → `{ access_token, token_type }`. Any non-empty user ID logs in (demo auth) and seeds a starter watchlist on first login. |
-| `GET /watchlist` | This user's watchlist, sorted by Attention Score, with `delta_since_last_visit` per stock and overall `data_status`. |
-| `POST /watchlist` | `{ "symbol": string }` — add a ticker to the watchlist. |
-| `DELETE /watchlist/{symbol}` | Remove a ticker from the watchlist. |
-| `GET /stocks` | The curated browse universe, flagged with which symbols are already watchlisted. |
-| `GET /stocks/{symbol}` | Full detail for any valid ticker, compared against this user's last view of it. |
-| `GET /stocks/{symbol}/insights` | Company profile, peers, and recent news. |
+| `POST /auth` | `{ "user_id": "trader_01" }` returns `{ access_token, user_id }`. IDs are 1-40 chars of letters, digits, `_ . -`. First login seeds a starter watchlist. |
+| `POST /auth/guest` | Creates a `guest-xxxxxx` ID and returns its token (`is_guest: true`). |
+| `GET /watchlist` | Watchlist sorted by Attention Score with `delta` against the login snapshot. |
+| `POST /watchlist` | `{ "symbol": "AMD" }` adds a ticker. |
+| `DELETE /watchlist/{symbol}` | Removes a ticker. |
+| `GET /stocks` | The 25-stock browse universe with day change and `in_watchlist`. |
+| `GET /stocks/{symbol}` | Detail compared with this user's last view of the symbol (and re-checkpoints it). |
+| `GET /stocks/{symbol}/insights` | Profile, peers and news. |
+| `GET /health` | `{ status, demo_mode, environment }` |
 
-## Tech stack
+**About auth:** this is demo authentication. There are no passwords; a user ID is just the name of a watchlist, and anyone who types the same ID opens the same watchlist. The JWT only proves which ID this browser picked. The UI says this on the login screen.
 
-**Backend:** FastAPI, Uvicorn, Pydantic v2, PyJWT, SQLite, [finnhub-python](https://github.com/Finnhub-Stock-API/finnhub-python), NumPy.
-**Frontend:** React 18, Vite 5, Tailwind CSS 3, Framer Motion, native Notification API, native Pointer Events (no drag-and-drop dependency).
+## Running locally
 
-## Running it locally
-
-**Backend**
+**Backend** (Python 3.11+)
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate        # Windows; use `source .venv/bin/activate` on macOS/Linux
-pip install -r requirements.txt
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env               # optional: add FINNHUB_API_KEY for live data
+uvicorn app.main:app --port 8000
 ```
 
-```
-cp .env.example .env          # then paste in your free Finnhub API key
-for getting the key
-STEP 1: Go To https://finnhub.io
-STEP 2: Generate a new API Key and paste it in the .env file inside the backend folder
-```
+Without `FINNHUB_API_KEY` the API starts in demo mode. Without `JWT_SECRET` it uses a development key and logs a warning; with `APP_ENV=production` it refuses to start instead.
 
-```
-uvicorn app.main:app --port 8000  #Windows; use `python -m uvicorn app.main:app --port 8000` on macOS/Linux
-```
-
-**Frontend** (in a second terminal)
+**Frontend** (Node 20+)
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env               # VITE_API_BASE_URL=http://localhost:8000
 npm run dev
 ```
 
-Open the printed `http://localhost:5173` URL and log in with any user ID — auth is a
-demo token, not a real account system.
+Open http://localhost:5173 and press **Try it as a guest**.
 
-## Notes
+### Environment variables
 
-- Finnhub's free tier caps out around 60 requests/minute; the curated universe
-  (~25 tickers) is sized to stay under that with room to spare.
-- `backend/stockwatch.db` is created automatically on first run and is gitignored —
-  it's local runtime state, not something to commit.
-- `backend/.env` (your real API key) is gitignored; only `backend/.env.example` is
-  tracked. Never commit `.env`.
+| Variable | Where | Default | Notes |
+|---|---|---|---|
+| `FINNHUB_API_KEY` | backend | unset (demo mode) | Free key from [finnhub.io](https://finnhub.io). Never commit it. |
+| `JWT_SECRET` | backend | dev key with a warning | Required (32+ chars) when `APP_ENV=production`. |
+| `APP_ENV` | backend | `development` | `production` turns insecure fallbacks into startup errors. |
+| `CORS_ORIGINS` | backend | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated. |
+| `CORS_ORIGIN_REGEX` | backend | unset | e.g. Vercel preview URLs. |
+| `DB_PATH` | backend | `stockwatch.db` | SQLite file (gitignored). |
+| `VITE_API_BASE_URL` | frontend (build time) | `http://localhost:8000` | Backend URL, no trailing slash. |
+
+## Tests and checks
+
+```bash
+cd backend && ruff check . && pytest -q                 # 39 tests
+cd frontend && npm run lint && npm test && npm run build  # 8 unit tests
+```
+
+Backend tests cover the Attention Score formula, signal tags, volume estimate, snapshot and "since last checked" deltas, the JWT secret policy, and the API end to end (auth, guest login, add/remove, deltas against the login snapshot and the last detail view, insights) against the demo market. Frontend unit tests cover formatting and sorting.
+
+`npm run screenshots` (with both servers running, `APP_URL` pointing at the frontend) drives the app with Playwright at 375, 768 and 1280 px: guest login, both tabs, add and remove a ticker, an invalid ticker, the detail dialog's focus trap and Escape, logout. It fails on any console error or horizontal scroll, and writes the screenshots in `docs/screenshots/`.
+
+CI (`.github/workflows/ci.yml`) runs ruff and pytest for the backend and lint, tests and build for the frontend.
+
+## Deployment
+
+- **Backend on Render:** [`render.yaml`](render.yaml) is a Blueprint for a free Python web service (`rootDir: backend`, generated `JWT_SECRET`, `APP_ENV=production`, health check on `/health`). Add `FINNHUB_API_KEY` in the dashboard for live data. The free tier sleeps when idle and its disk is ephemeral, so SQLite watchlists reset on redeploys.
+- **Frontend on Vercel:** [`frontend/vercel.json`](frontend/vercel.json) sets the Vite build, SPA rewrites and security headers. Set the Vercel project's root directory to `frontend` and `VITE_API_BASE_URL` to the Render URL.
+
+## Limitations
+
+- Demo auth only (see above). Fine for a watchlist demo, not for anything private.
+- Volume, RVOL and Attention Score are estimates on Finnhub's free tier (see "What's real data").
+- The sparkline only has history since the backend process started (at most 10 points, 30 s apart).
+- SQLite on a free host is not durable across redeploys.
+- Browser notifications need the tab open; there is no push service.
+
+## Credits
+
+- Market data: [Finnhub](https://finnhub.io) via [finnhub-python](https://github.com/Finnhub-Stock-API/finnhub-python).
+- Fonts: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk), [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) via Google Fonts.
+- Built with FastAPI, React, Vite, Tailwind CSS and Framer Motion.
 
 ## License
 
-No license file yet — add one (MIT is a common default for a hackathon submission)
-if you want to explicitly state how others may reuse this code.
+[MIT](LICENSE) © S Harshni
 
 ---
 
-Built by Harshni for CODE 2026.
+Built by S Harshni for CODE 2026. Portfolio: [s-harshni.github.io/S-Harshni](https://s-harshni.github.io/S-Harshni/)
