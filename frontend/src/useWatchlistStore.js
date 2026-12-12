@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { apiFetch, errorMessage, CONNECTION_ERROR, UI_POLL_INTERVAL_MS } from "./api";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
-// The backend's own market-data cache only refreshes every 30s (Finnhub
-// free-tier rate limits -- see POLL_INTERVAL_SECONDS in engine.py), but
-// polling *our own* API this often costs nothing external -- it's just
-// re-reading an in-memory cache -- so the UI picks up whatever's newest
-// within a second instead of waiting up to 30s for the next frontend poll.
-export const POLL_INTERVAL_MS = 1000;
+// The backend's market cache refreshes every 30s (POLL_INTERVAL_SECONDS in
+// backend/app/config.py). Re-reading our own API costs nothing upstream, so
+// the UI checks every few seconds to pick up a fresh cycle promptly.
+export const POLL_INTERVAL_MS = UI_POLL_INTERVAL_MS;
 
 /**
  * Single source of truth for watchlist data, shared by the Watchlist page
@@ -31,14 +29,7 @@ export function useWatchlistStore(token, onUnauthorized) {
   const latestRequestId = useRef(0);
 
   const authedFetch = useCallback(
-    (path, options = {}) =>
-      fetch(`${API_BASE_URL}${path}`, {
-        ...options,
-        headers: {
-          ...(options.headers || {}),
-          Authorization: `Bearer ${token}`,
-        },
-      }),
+    (path, options = {}) => apiFetch(path, { ...options, token }),
     [token]
   );
 
@@ -64,7 +55,7 @@ export function useWatchlistStore(token, onUnauthorized) {
       setError(null);
     } catch (err) {
       if (requestId !== latestRequestId.current) return;
-      setError(err instanceof TypeError ? "Lost connection to the StockWatch server." : err.message);
+      setError(err instanceof TypeError ? CONNECTION_ERROR : err.message);
     } finally {
       if (requestId === latestRequestId.current) setIsLoading(false);
     }
@@ -84,15 +75,15 @@ export function useWatchlistStore(token, onUnauthorized) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const detail = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
-        throw new Error(detail || `Couldn't add ${symbol}`);
+      if (res.status === 401) {
+        onUnauthorized?.();
+        return;
       }
+      if (!res.ok) throw new Error(await errorMessage(res, `Couldn't add ${symbol}`));
       const data = await res.json();
       if (requestId === latestRequestId.current) applyPayload(data);
     },
-    [authedFetch, applyPayload]
+    [authedFetch, applyPayload, onUnauthorized]
   );
 
   const removeSymbol = useCallback(
@@ -101,7 +92,7 @@ export function useWatchlistStore(token, onUnauthorized) {
       setStocks((prev) => prev.filter((s) => s.symbol !== symbol));
       try {
         const requestId = ++latestRequestId.current;
-        const res = await authedFetch(`/watchlist/${symbol}`, { method: "DELETE" });
+        const res = await authedFetch(`/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
         if (!res.ok) throw new Error(`Couldn't remove ${symbol}`);
         const data = await res.json();
         if (requestId === latestRequestId.current) applyPayload(data);

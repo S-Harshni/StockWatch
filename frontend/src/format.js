@@ -33,7 +33,12 @@ export function formatWhen(iso) {
 }
 
 export const DELTA_BADGE_CLASSES = {
-  positive: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  negative: "bg-rose-50 text-rose-700 border-rose-200",
-  neutral: "bg-slate-50 text-slate-500 border-slate-200",
+  positive: "bg-up-soft text-up border-up/30",
+  negative: "bg-down-soft text-down border-down/30",
+  neutral: "bg-card-alt text-ink-faint border-line",
 };
+
+export function formatPrice(value) {
+  if (value == null || Number.isNaN(Number(value))) return "—";
+  return `$${Number(value).toFixed(2)}`;
+}

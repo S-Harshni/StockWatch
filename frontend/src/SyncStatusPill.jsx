@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { formatAgo } from "./format";
 
 const STATUS = {
-  live: { label: "Live", dot: "bg-brand", classes: "bg-brand-light text-brand-dark border-brand/30" },
-  delayed: { label: "Delayed", dot: "bg-amber-500", classes: "bg-amber-50 text-amber-700 border-amber-200" },
-  cached: { label: "Cached", dot: "bg-rose-500", classes: "bg-rose-50 text-rose-700 border-rose-200" },
+  live: { label: "Live", dot: "bg-up", classes: "bg-up-soft text-up border-up/30" },
+  delayed: { label: "Delayed", dot: "bg-warn", classes: "bg-warn-soft text-warn border-warn/30" },
+  cached: { label: "Cached", dot: "bg-down", classes: "bg-down-soft text-down border-down/30" },
 };
 
-// Ticks its own clock so a "Xs ago" label stays live without re-rendering
+// Ticks its own clock so the "Xs ago" label stays live without re-rendering
 // the rest of the dashboard every second.
 export default function SyncStatusPill({ status, lastSyncedAt }) {
   const [, tick] = useState(0);
@@ -24,12 +24,12 @@ export default function SyncStatusPill({ status, lastSyncedAt }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium whitespace-nowrap ${config.classes}`}
+      className={`num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap ${config.classes}`}
       title={lastSyncedAt ? `Last synced ${new Date(lastSyncedAt).toLocaleString()}` : "No sync yet"}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dot} ${status === "live" ? "animate-pulse" : ""}`} />
       {config.label}
-      {secondsAgo != null && <span className="opacity-70">· Synced {formatAgo(secondsAgo)}</span>}
+      {secondsAgo != null && <span className="opacity-75">· {formatAgo(secondsAgo)}</span>}
     </span>
   );
 }

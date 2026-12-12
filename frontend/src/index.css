@@ -1,54 +1,100 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Light theme (default). Values are "R G B" triplets, not hex -- Tailwind's
-   opacity-modifier syntax (bg-brand/40) needs the space-separated form. */
-:root {
-  --color-bg: 243 251 247;
-  --color-card: 255 255 255;
-  --color-card-alt: 247 249 252;
-  --color-line: 229 233 231;
+/* Values are "R G B" triplets so Tailwind opacity modifiers (bg-brand/40) work.
+   Dark is the default identity: graphite terminal surfaces, signal-amber
+   accent, mint/coral reserved strictly for up/down. */
+:root,
+.dark {
+  --color-bg: 7 9 12;
+  --color-card: 13 16 21;
+  --color-card-alt: 21 25 32;
+  --color-line: 36 42 52;
 
-  --color-ink: 29 33 41;
-  --color-ink-soft: 91 101 114;
-  --color-ink-faint: 107 114 128;
+  --color-ink: 236 239 243;
+  --color-ink-soft: 170 178 190;
+  --color-ink-faint: 132 141 154;
 
-  --color-brand: 5 150 105;
-  --color-brand-dark: 4 120 87;
-  --color-brand-light: 236 253 245;
+  --color-brand: 245 179 66;
+  --color-brand-text: 255 206 128;
+  --color-brand-soft: 44 33 14;
+  --color-on-brand: 11 13 16;
 
-  --color-gold: 202 138 4;
-  --color-gold-dark: 161 98 7;
-  --color-gold-light: 254 243 199;
+  --color-info: 94 200 230;
+  --color-info-text: 140 220 242;
+  --color-info-soft: 14 36 44;
+
+  --color-up: 46 213 151;
+  --color-up-soft: 10 42 31;
+  --color-down: 255 107 120;
+  --color-down-soft: 52 16 21;
+  --color-warn: 245 179 66;
+  --color-warn-soft: 44 33 14;
+
+  color-scheme: dark;
 }
 
-/* Dark theme -- violet + lime instead of emerald + gold, deep near-black
-   surfaces instead of the warm paper wash. Same token names, different
-   values, so no component classNames need to change to support this. */
-.dark {
-  --color-bg: 10 10 18;
-  --color-card: 20 20 30;
-  --color-card-alt: 27 27 40;
-  --color-line: 40 40 56;
+html:not(.dark) {
+  --color-bg: 245 244 240;
+  --color-card: 255 255 255;
+  --color-card-alt: 238 237 232;
+  --color-line: 220 218 210;
 
-  --color-ink: 240 240 246;
-  --color-ink-soft: 168 168 194;
-  --color-ink-faint: 128 128 156;
+  --color-ink: 17 20 24;
+  --color-ink-soft: 70 76 86;
+  --color-ink-faint: 96 103 114;
 
-  --color-brand: 139 92 246;
-  --color-brand-dark: 196 181 253;
-  --color-brand-light: 36 27 61;
+  --color-brand: 224 154 31;
+  --color-brand-text: 128 76 0;
+  --color-brand-soft: 252 240 214;
+  --color-on-brand: 17 20 24;
 
-  --color-gold: 163 230 53;
-  --color-gold-dark: 132 204 22;
-  --color-gold-light: 41 51 20;
+  --color-info: 8 120 150;
+  --color-info-text: 6 96 120;
+  --color-info-soft: 222 243 249;
+
+  --color-up: 3 126 84;
+  --color-up-soft: 220 245 234;
+  --color-down: 196 30 52;
+  --color-down-soft: 253 228 231;
+  --color-warn: 150 90 0;
+  --color-warn-soft: 252 240 214;
+
+  color-scheme: light;
 }
 
 body {
   @apply bg-paper text-ink font-sans antialiased overflow-x-hidden;
-  position: relative;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.num {
+  @apply font-mono tabular-nums;
+  font-feature-settings: "zero" 1;
+}
+
+/* Faint terminal grid behind everything. */
+.terminal-grid {
+  background-image:
+    linear-gradient(rgb(var(--color-line) / 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-line) / 0.35) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--color-brand));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

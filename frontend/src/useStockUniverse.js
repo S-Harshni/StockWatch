@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { POLL_INTERVAL_MS } from "./useWatchlistStore";
+import { apiFetch, CONNECTION_ERROR } from "./api";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 /**
  * Data source for the "All Stocks" browse page -- the curated universe list
  * (GET /stocks), independent of the watchlist store. Same stale-response
@@ -20,9 +20,7 @@ export function useStockUniverse(token, onUnauthorized) {
   const fetchStocks = useCallback(async () => {
     const requestId = ++latestRequestId.current;
     try {
-      const res = await fetch(`${API_BASE_URL}/stocks`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch("/stocks", { token });
       if (res.status === 401) {
         onUnauthorized?.();
         return;
@@ -35,7 +33,7 @@ export function useStockUniverse(token, onUnauthorized) {
       setError(null);
     } catch (err) {
       if (requestId !== latestRequestId.current) return;
-      setError(err instanceof TypeError ? "Lost connection to the StockWatch server." : err.message);
+      setError(err instanceof TypeError ? CONNECTION_ERROR : err.message);
     } finally {
       if (requestId === latestRequestId.current) setIsLoading(false);
     }
