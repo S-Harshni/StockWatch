@@ -72,7 +72,8 @@ export default function App() {
             });
       if (!res.ok) throw new Error(await errorMessage(res, `Login failed (${res.status})`));
       const data = await res.json();
-      setUserId(data.user_id);
+      // Older backends (before guest login) don't echo user_id back.
+      setUserId(data.user_id ?? userId.trim());
       setIsGuest(Boolean(data.is_guest));
       setToken(data.access_token);
     } catch (err) {
